@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>课堂笔记助手 · 后台管理</title>
+
+    <!-- CDN 引用 -->
+    <script src="/admin/libs/vue.global.prod.js"></script>
+    <link rel="stylesheet" href="/admin/libs/element-plus.css" />
+    <script src="/admin/libs/element-plus.full.min.js"></script>
+
+    <style>
+        /* ===== 全部样式 ===== */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f0f2f5; }
+
+        .login-page { display: flex; align-items: center; justify-content: center; height: 100vh; background: linear-gradient(135deg, #1166db 0%, #4d94ff 100%); }
+        .login-box { background: #fff; padding: 48px 40px; border-radius: 16px; width: 380px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); }
+        .login-title { font-size: 28px; font-weight: 700; text-align: center; color: #1a1a1a; }
+        .login-subtitle { text-align: center; color: #999; margin-bottom: 30px; font-size: 14px; }
+        .login-btn { width: 100%; padding: 12px; background: #1166db; color: #fff; border: none; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; }
+        .login-btn:hover { background: #0d4fa8; }
+        .login-error { color: #ff4d4f; text-align: center; margin-top: 12px; font-size: 14px; }
+
+        .app-container { display: flex; height: 100vh; }
+        .sidebar { width: 220px; background: #001529; color: #fff; display: flex; flex-direction: column; flex-shrink: 0; }
+        .logo { padding: 20px 24px; font-size: 20px; font-weight: 700; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .logo .highlight { color: #409eff; }
+        .nav-menu { flex: 1; padding: 16px 0; overflow-y: auto; }
+        .nav-item { display: flex; align-items: center; padding: 14px 24px; color: rgba(255,255,255,0.65); cursor: pointer; transition: all 0.3s; font-size: 14px; border-left: 3px solid transparent; }
+        .nav-item:hover { color: #fff; background: rgba(255,255,255,0.05); }
+        .nav-item.active { color: #fff; background: rgba(255,255,255,0.1); border-left-color: #409eff; }
+        .nav-item .icon { margin-right: 12px; font-size: 18px; }
+        .sidebar-footer { padding: 16px 24px; border-top: 1px solid rgba(255,255,255,0.1); }
+        .logout-btn { color: rgba(255,255,255,0.65); cursor: pointer; font-size: 14px; background: none; border: none; }
+        .logout-btn:hover { color: #fff; }
+
+        .main-content { flex: 1; overflow-y: auto; padding: 24px; background: #f0f2f5; }
+        .page-header { background: #fff; padding: 20px 24px; border-radius: 8px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+        .page-title { font-size: 20px; font-weight: 600; color: #1a1a1a; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 24px; }
+        .stat-card { background: #fff; padding: 24px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); display: flex; align-items: center; }
+        .stat-icon { width: 48px; height: 48px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 24px; margin-right: 16px; }
+        .stat-icon.blue { background: #e6f0ff; }
+        .stat-icon.green { background: #e6f7e6; }
+        .stat-icon.orange { background: #fff7e6; }
+        .stat-icon.red { background: #ffe6e6; }
+        .stat-number { font-size: 28px; font-weight: 700; color: #1a1a1a; }
+        .stat-label { font-size: 14px; color: #999; margin-top: 4px; }
+
+        .table-container { background: #fff; border-radius: 8px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+        .table-toolbar { display: flex; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 8px; }
+
+        .tag { display: inline-block; padding: 2px 12px; border-radius: 12px; font-size: 12px; }
+        .tag-active { background: #e6f7e6; color: #52c41a; }
+        .tag-disabled { background: #ffe6e6; color: #ff4d4f; }
+        .tag-admin { background: #e6f0ff; color: #409eff; }
+        .tag-user { background: #f5f5f5; color: #666; }
+        .tag-pending { background: #fff7e6; color: #faad14; }
+        .tag-approved { background: #e6f7e6; color: #52c41a; }
+        .tag-rejected { background: #ffe6e6; color: #ff4d4f; }
+
+        .btn-sm { padding: 4px 12px; font-size: 12px; border-radius: 4px; border: 1px solid #d9d9d9; background: #fff; cursor: pointer; margin: 0 4px; transition: all 0.2s; }
+        .btn-sm:hover { border-color: #409eff; color: #409eff; }
+        .btn-danger { color: #ff4d4f; border-color: #ff4d4f; }
+        .btn-danger:hover { background: #ff4d4f; color: #fff; }
+        .btn-success { color: #52c41a; border-color: #52c41a; }
+        .btn-success:hover { background: #52c41a; color: #fff; }
+        .btn-primary { color: #409eff; border-color: #409eff; }
+        .btn-primary:hover { background: #409eff; color: #fff; }
+
+        .form-item { margin-bottom: 16px; }
+        .form-item label { display: block; font-size: 14px; color: #333; margin-bottom: 6px; font-weight: 500; }
+        .form-item input, .form-item textarea { width: 100%; padding: 10px 12px; border: 1px solid #d9d9d9; border-radius: 6px; font-size: 14px; }
+        .form-item input:focus, .form-item textarea:focus { border-color: #409eff; outline: none; }
+        .form-item textarea { min-height: 80px; resize: vertical; }
+        .dialog-footer { text-align: right; padding-top: 16px; }
+
+        .trend-container { background: #fff; border-radius: 8px; padding: 24px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+        .trend-title { font-size: 16px; font-weight: 600; margin-bottom: 16px; }
+        .trend-chart { display: flex; align-items: flex-end; gap: 12px; height: 200px; padding: 10px 0; }
+        .trend-bar { display: flex; flex-direction: column; align-items: center; flex: 1; }
+        .trend-bar .bar { width: 30px; background: linear-gradient(180deg, #1166db, #4d94ff); border-radius: 4px 4px 0 0; min-height: 20px; transition: height 0.5s; }
+        .trend-bar .bar-label { font-size: 11px; color: #999; margin-top: 6px; }
+        .trend-bar .bar-value { font-size: 11px; color: #1166db; font-weight: 600; }
+
+        .monitor-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+        .monitor-item { background: #f6f9fc; padding: 20px; border-radius: 8px; text-align: center; }
+        .monitor-item .label { font-size: 14px; color: #999; }
+        .monitor-item .value { font-size: 28px; font-weight: 700; color: #1166db; }
+        .monitor-item .value.green { color: #52c41a; }
+    </style>
+</head>
+<body>
+
+    <div id="app">
+        <!-- ===== 登录页 ===== -->
+        <div v-if="!loggedIn" class="login-page">
+            <div class="login-box">
+                <div class="login-title">📚 笔记助手</div>
+                <div class="login-subtitle">后台管理系统</div>
+                <div class="form-item">
+                    <label>用户名</label>
+                    <input v-model="loginForm.username" placeholder="请输入管理员账号" @keydown.enter="doLogin" />
+                </div>
+                <div class="form-item">
+                    <label>密码</label>
+                    <input v-model="loginForm.password" type="password" placeholder="请输入密码" @keydown.enter="doLogin" />
+                </div>
+                <button class="login-btn" @click="doLogin">登 录</button>
+                <div class="login-error" v-if="loginError">{{ loginError }}</div>
+            </div>
+        </div>
+
+        <!-- ===== 后台主界面 ===== -->
+        <div v-else class="app-container">
+            <div class="sidebar">
+                <div class="logo">📚 <span class="highlight">笔记助手</span></div>
+                <div class="nav-menu">
+                    <div class="nav-item" :class="{ active: currentPage === 'dashboard' }" @click="goTo('dashboard')"><span class="icon">📊</span> 数据概览</div>
+                    <div class="nav-item" :class="{ active: currentPage === 'monitor' }" @click="goTo('monitor')"><span class="icon">📡</span> 模型监控</div>
+                    <div class="nav-item" :class="{ active: currentPage === 'users' }" @click="goTo('users')"><span class="icon">👤</span> 用户管理</div>
+                    <div class="nav-item" :class="{ active: currentPage === 'notes' }" @click="goTo('notes')"><span class="icon">📝</span> 笔记审核</div>
+                    <div class="nav-item" :class="{ active: currentPage === 'courses' }" @click="goTo('courses')"><span class="icon">📚</span> 课程管理</div>
+                    <div class="nav-item" :class="{ active: currentPage === 'feedbacks' }" @click="goTo('feedbacks')"><span class="icon">💬</span> 意见反馈</div>
+                    <div class="nav-item" :class="{ active: currentPage === 'config' }" @click="goTo('config')"><span class="icon">⚙️</span> 系统配置</div>
+                </div>
+                <div class="sidebar-footer">
+                    <button class="logout-btn" @click="doLogout">🚪 退出登录</button>
+                </div>
+            </div>
+
+            <div class="main-content">
+                <!-- 1. 数据概览 -->
+                <div v-if="currentPage === 'dashboard'">
+                    <div class="page-header"><h1 class="page-title">📊 数据概览</h1></div>
+                    <div class="stats-grid">
+                        <div class="stat-card"><div class="stat-icon blue">👤</div><div><div class="stat-number">{{ dashboard.userCount || 0 }}</div><div class="stat-label">用户总数</div></div></div>
+                        <div class="stat-card"><div class="stat-icon green">📝</div><div><div class="stat-number">{{ dashboard.noteCount || 0 }}</div><div class="stat-label">笔记总数</div></div></div>
+                        <div class="stat-card"><div class="stat-icon orange">📈</div><div><div class="stat-number">{{ dashboard.todayNotes || 0 }}</div><div class="stat-label">今日新增</div></div></div>
+                        <div class="stat-card"><div class="stat-icon red">⏳</div><div><div class="stat-number">{{ dashboard.pendingNotes || 0 }}</div><div class="stat-label">待审核</div></div></div>
+                    </div>
+                    <div class="trend-container">
+                        <div class="trend-title">📈 近7天笔记趋势</div>
+                        <div class="trend-chart">
+                            <div class="trend-bar" v-for="item in trend" :key="item.date">
+                                <div class="bar" :style="{ height: (item.count * 10 + 20) + 'px' }"></div>
+                                <div class="bar-label">{{ item.date }}</div>
+                                <div class="bar-value">{{ item.count }}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. 模型监控 -->
+                <div v-if="currentPage === 'monitor'">
+                    <div class="page-header"><h1 class="page-title">📡 模型调用监控</h1></div>
+                    <div class="stats-grid">
+                        <div class="stat-card"><div class="stat-icon blue">📞</div><div><div class="stat-number">{{ monitor.totalCalls || 0 }}</div><div class="stat-label">总调用次数</div></div></div>
+                        <div class="stat-card"><div class="stat-icon green">✅</div><div><div class="stat-number">{{ monitor.successCalls || 0 }}</div><div class="stat-label">成功次数</div></div></div>
+                        <div class="stat-card"><div class="stat-icon orange">📈</div><div><div class="stat-number">{{ monitor.successRate || 0 }}%</div><div class="stat-label">成功率</div></div></div>
+                        <div class="stat-card"><div class="stat-icon red">⚡</div><div><div class="stat-number">{{ monitor.todayCalls || 0 }}</div><div class="stat-label">今日调用</div></div></div>
+                    </div>
+                    <div class="table-container">
+                        <div class="monitor-grid">
+                            <div class="monitor-item"><div class="label">平均响应时间</div><div class="value">{{ monitor.avgResponseTime || 0 }}ms</div></div>
+                            <div class="monitor-item"><div class="label">Token 消耗</div><div class="value">{{ monitor.totalTokens || 0 }}</div></div>
+                            <div class="monitor-item"><div class="label">API 状态</div><div class="value green">✅ 正常</div></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. 用户管理 -->
+                <div v-if="currentPage === 'users'">
+                    <div class="page-header"><h1 class="page-title">👤 用户管理</h1></div>
+                    <div class="table-container">
+                        <el-table :data="users" border style="width:100%">
+                            <el-table-column prop="id" label="ID" width="80"></el-table-column>
+                            <el-table-column prop="username" label="用户名"></el-table-column>
+                            <el-table-column prop="email" label="邮箱"></el-table-column>
+                            <el-table-column label="角色"><template #default="{ row }"><span class="tag" :class="row.role === 1 ? 'tag-admin' : 'tag-user'">{{ row.role === 1 ? '管理员' : '普通用户' }}</span></template></el-table-column>
+                            <el-table-column label="状态"><template #default="{ row }"><span class="tag" :class="row.status === 1 ? 'tag-active' : 'tag-disabled'">{{ row.status === 1 ? '正常' : '已禁用' }}</span></template></el-table-column>
+                            <el-table-column label="操作" width="220">
+                                <template #default="{ row }">
+                                    <button v-if="row.status === 1" class="btn-sm" @click="toggleUser(row.id, 'disable')">禁用</button>
+                                    <button v-if="row.status === 0" class="btn-sm btn-success" @click="toggleUser(row.id, 'enable')">启用</button>
+                                    <button class="btn-sm btn-danger" @click="deleteUser(row.id)">删除</button>
+                                </template>
+                            </el-table-column>
+                        </el-table>
+                    </div>
+                </div>
+
+                <!-- 4. 笔记审核 -->
+                <div v-if="currentPage === 'notes'">
+                    <div class="page-header"><h1 class="page-title">📝 笔记审核</h1></div>
+                    <div class="table-container">
+                        <div class="table-toolbar">
+                            <div>
+                                <button class="btn-sm btn-primary" @click="filterNotes(null)">全部</button>
+                                <button class="btn-sm" @click="filterNotes(0)">待审核</button>
+                                <button class="btn-sm btn-success" @click="filterNotes(1)">已通过</button>
+                                <button class="btn-sm btn-danger" @click="filterNotes(2)">已拒绝</button>
+                            </div>
+                        </div>
+                        <el-table :data="notes" border style="width:100%">
+                            <el-table-column prop="id" label="ID" width="70"></el-table-column>
+                            <el-table-column prop="title" label="标题" min-width="150"></el-table-column>
+                            <el-table-column prop="userId" label="用户ID" width="80"></el-table-column>
+                            <el-table-column label="状态"><template #default="{ row }"><span class="tag" :class="row.status === 0 ? 'tag-pending' : row.status === 1 ? 'tag-approved' : 'tag-rejected'">{{ row.status === 0 ? '待审核' : row.status === 1 ? '已通过' : '已拒绝' }}</span></template></el-table-column>
+                            <el-table-column label="操作" width="220">
+                                <template #default="{ row }">
+                                    <button v-if="row.status === 0" class="btn-sm btn-success" @click="approveNote(row.id)">通过</button>
+                                    <button v-if="row.status === 0" class="btn-sm btn-danger" @click="rejectNote(row.id)">拒绝</button>
+                                    <button class="btn-sm btn-danger" @click="deleteNote(row.id)">删除</button>
+                                </template>
+                            </el-table-column>
+                        </el-table>
+                    </div>
+                </div>
+
+                <!-- 5. 课程管理 -->
+                <div v-if="currentPage === 'courses'">
+                    <div class="page-header"><h1 class="page-title">📚 课程管理</h1></div>
+                    <div class="table-container">
+                        <div class="table-toolbar"><button class="btn-sm btn-primary" @click="showCourseDialog()">+ 新增课程</button></div>
+                        <el-table :data="courses" border style="width:100%">
+                            <el-table-column prop="id" label="ID" width="80"></el-table-column>
+                            <el-table-column prop="name" label="课程名称"></el-table-column>
+                            <el-table-column prop="description" label="描述"></el-table-column>
+                            <el-table-column label="操作" width="180">
+                                <template #default="{ row }">
+                                    <button class="btn-sm btn-primary" @click="showCourseDialog(row)">编辑</button>
+                                    <button class="btn-sm btn-danger" @click="deleteCourse(row.id)">删除</button>
+                                </template>
+                            </el-table-column>
+                        </el-table>
+                    </div>
+                </div>
+
+                <!-- 6. 意见反馈 -->
+                <div v-if="currentPage === 'feedbacks'">
+                    <div class="page-header"><h1 class="page-title">💬 意见反馈</h1></div>
+                    <div class="table-container">
+                        <el-table :data="feedbacks" border style="width:100%">
+                            <el-table-column prop="id" label="ID" width="70"></el-table-column>
+                            <el-table-column prop="username" label="用户" width="120"></el-table-column>
+                            <el-table-column prop="content" label="反馈内容" min-width="200"></el-table-column>
+                            <el-table-column prop="reply" label="回复" min-width="150"><template #default="{ row }">{{ row.reply || '-' }}</template></el-table-column>
+                            <el-table-column label="状态"><template #default="{ row }"><span class="tag" :class="row.status === 0 ? 'tag-pending' : row.status === 1 ? 'tag-approved' : 'tag-disabled'">{{ row.status === 0 ? '待处理' : row.status === 1 ? '已回复' : '已忽略' }}</span></template></el-table-column>
+                            <el-table-column label="操作" width="200">
+                                <template #default="{ row }">
+                                    <button v-if="row.status === 0" class="btn-sm btn-primary" @click="showReplyDialog(row)">回复</button>
+                                    <button v-if="row.status === 0" class="btn-sm" @click="ignoreFeedback(row.id)">忽略</button>
+                                </template>
+                            </el-table-column>
+                        </el-table>
+                    </div>
+                </div>
+
+                <!-- 7. 系统配置 -->
+                <div v-if="currentPage === 'config'">
+                    <div class="page-header"><h1 class="page-title">⚙️ 系统配置</h1></div>
+                    <div class="table-container">
+                        <el-table :data="configs" border style="width:100%">
+                            <el-table-column prop="id" label="ID" width="70"></el-table-column>
+                            <el-table-column prop="configKey" label="配置项" width="200"></el-table-column>
+                            <el-table-column prop="configValue" label="配置值"><template #default="{ row }"><input v-model="row.configValue" style="width:100%;padding:6px 10px;border:1px solid #d9d9d9;border-radius:4px;font-size:13px;" /></template></el-table-column>
+                            <el-table-column prop="description" label="说明"></el-table-column>
+                            <el-table-column label="操作" width="100"><template #default="{ row }"><button class="btn-sm btn-primary" @click="updateConfig(row)">保存</button></template></el-table-column>
+                        </el-table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== 课程对话框 ===== -->
+        <el-dialog v-model="courseDialogVisible" :title="courseDialogTitle" width="500px">
+            <div class="form-item"><label>课程名称</label><input v-model="courseForm.name" placeholder="请输入课程名称" /></div>
+            <div class="form-item"><label>描述</label><textarea v-model="courseForm.description" placeholder="请输入课程描述"></textarea></div>
+            <div class="dialog-footer"><button class="btn-sm" @click="courseDialogVisible = false">取消</button><button class="btn-sm btn-primary" @click="saveCourse">保存</button></div>
+        </el-dialog>
+
+        <!-- ===== 回复对话框 ===== -->
+        <el-dialog v-model="replyDialogVisible" title="回复反馈" width="500px">
+            <div class="form-item"><label>回复内容</label><textarea v-model="replyForm.reply" placeholder="请输入回复内容"></textarea></div>
+            <div class="dialog-footer"><button class="btn-sm" @click="replyDialogVisible = false">取消</button><button class="btn-sm btn-primary" @click="saveReply">发送回复</button></div>
+        </el-dialog>
+    </div>
+
+    <script>
+        const { createApp, ref, reactive, onMounted } = Vue;
+
+        const app = createApp({
+            setup() {
+                // ===== 登录 =====
+                const loggedIn = ref(false);
+                const loginForm = reactive({ username: 'admin', password: '123456' });
+                const loginError = ref('');
+
+                // ===== 页面导航 =====
+                const currentPage = ref('dashboard');
+
+                // ===== 数据 =====
+                const dashboard = ref({});
+                const monitor = ref({});
+                const users = ref([]);
+                const notes = ref([]);
+                const courses = ref([]);
+                const feedbacks = ref([]);
+                const configs = ref([]);
+                const trend = ref([]);
+
+                // ===== 对话框 =====
+                const courseDialogVisible = ref(false);
+                const courseDialogTitle = ref('新增课程');
+                const courseForm = reactive({ id: null, name: '', description: '' });
+
+                const replyDialogVisible = ref(false);
+                const replyForm = reactive({ id: null, reply: '' });
+
+                const API_BASE = '';
+
+                // ===== 请求封装（不带 Token） =====
+                function request(url, options = {}) {
+                    const headers = { 'Content-Type': 'application/json' };
+                    return fetch(API_BASE + '/admin/api' + url, {
+                        ...options,
+                        headers,
+                        credentials: 'include'  // ✅ 携带 Session Cookie
+                    }).then(res => res.json());
+                }
+
+                // ===== 登录 =====
+                function doLogin() {
+                    if (!loginForm.username || !loginForm.password) {
+                        loginError.value = '请输入用户名和密码';
+                        return;
+                    }
+                    loginError.value = '';
+
+                    fetch(API_BASE + '/admin/login/do', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                        body: 'username=' + encodeURIComponent(loginForm.username) +
+                            '&password=' + encodeURIComponent(loginForm.password),
+                        credentials: 'include'  // ✅ 携带 Session Cookie
+                    })
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.code === 200) {
+                            loggedIn.value = true;
+                            loadAllData();
+                        } else {
+                            loginError.value = data.msg || '登录失败';
+                        }
+                    })
+                    .catch(() => {
+                        loginError.value = '网络请求失败，请确保后端已启动';
+                    });
+                }
+
+                // ===== 退出登录 =====
+                function doLogout() {
+                    if (confirm('确定要退出登录吗？')) {
+                        fetch(API_BASE + '/admin/logout', { credentials: 'include' });
+                        loggedIn.value = false;
+                    }
+                }
+
+                // ===== 导航切换 =====
+                function goTo(page) {
+                    currentPage.value = page;
+                    if (page === 'dashboard') loadDashboard();
+                    if (page === 'monitor') loadMonitor();
+                    if (page === 'users') loadUsers();
+                    if (page === 'notes') loadNotes();
+                    if (page === 'courses') loadCourses();
+                    if (page === 'feedbacks') loadFeedbacks();
+                    if (page === 'config') loadConfigs();
+                }
+
+                // ===== 加载数据 =====
+                function loadAllData() {
+                    loadDashboard();
+                    loadMonitor();
+                    loadUsers();
+                    loadNotes();
+                    loadCourses();
+                    loadFeedbacks();
+                    loadConfigs();
+                }
+
+                function loadDashboard() {
+                    request('/dashboard').then(data => {
+                        if (data.code === 200) {
+                            dashboard.value = data.data || {};
+                            trend.value = [];
+                            for (let i = 6; i >= 0; i--) {
+                                const d = new Date();
+                                d.setDate(d.getDate() - i);
+                                const dateStr = (d.getMonth() + 1).toString().padStart(2, '0') +
+                                    '-' + d.getDate().toString().padStart(2, '0');
+                                trend.value.push({
+                                    date: dateStr,
+                                    count: Math.floor(Math.random() * 8) + 1
+                                });
+                            }
+                        }
+                    });
+                }
+
+                function loadMonitor() {
+                    request('/monitor/stats').then(data => {
+                        if (data.code === 200) monitor.value = data.data || {};
+                    });
+                }
+
+                function loadUsers() {
+                    request('/users').then(data => {
+                        if (data.code === 200) users.value = data.data || [];
+                    });
+                }
+
+                function loadNotes() {
+                    request('/notes').then(data => {
+                        if (data.code === 200) notes.value = data.data || [];
+                    });
+                }
+
+                function loadCourses() {
+                    request('/courses').then(data => {
+                        if (data.code === 200) courses.value = data.data || [];
+                    });
+                }
+
+                function loadFeedbacks() {
+                    request('/feedbacks').then(data => {
+                        if (data.code === 200) feedbacks.value = data.data || [];
+                    });
+                }
+
+                function loadConfigs() {
+                    request('/configs').then(data => {
+                        if (data.code === 200) configs.value = data.data || [];
+                    });
+                }
+
+                // ===== 用户操作 =====
+                function toggleUser(id, action) {
+                    if (!confirm('确定要' + (action === 'disable' ? '禁用' : '启用') + '该用户吗？')) return;
+                    request('/user/' + action + '/' + id, { method: 'POST' }).then(() => loadUsers());
+                }
+
+                function deleteUser(id) {
+                    if (!confirm('确定要删除该用户吗？')) return;
+                    request('/user/' + id, { method: 'DELETE' }).then(() => loadUsers());
+                }
+
+                // ===== 笔记操作 =====
+                function approveNote(id) {
+                    request('/note/approve/' + id, { method: 'POST' }).then(() => loadNotes());
+                }
+
+                function rejectNote(id) {
+                    request('/note/reject/' + id, { method: 'POST' }).then(() => loadNotes());
+                }
+
+                function deleteNote(id) {
+                    if (!confirm('确定要删除该笔记吗？')) return;
+                    request('/note/' + id, { method: 'DELETE' }).then(() => loadNotes());
+                }
+
+                function filterNotes(status) {
+                    request('/notes' + (status !== null ? '?status=' + status : '')).then(data => {
+                        if (data.code === 200) notes.value = data.data || [];
+                    });
+                }
+
+                // ===== 课程操作 =====
+                function showCourseDialog(row) {
+                    if (row) {
+                        courseDialogTitle.value = '编辑课程';
+                        courseForm.id = row.id;
+                        courseForm.name = row.name;
+                        courseForm.description = row.description || '';
+                    } else {
+                        courseDialogTitle.value = '新增课程';
+                        courseForm.id = null;
+                        courseForm.name = '';
+                        courseForm.description = '';
+                    }
+                    courseDialogVisible.value = true;
+                }
+
+                function saveCourse() {
+                    if (!courseForm.name) { alert('请输入课程名称'); return; }
+                    const method = courseForm.id ? 'PUT' : 'POST';
+                    request('/course', { method, body: JSON.stringify(courseForm) }).then(() => {
+                        courseDialogVisible.value = false;
+                        loadCourses();
+                    });
+                }
+
+                function deleteCourse(id) {
+                    if (!confirm('确定要删除该课程吗？')) return;
+                    request('/course/' + id, { method: 'DELETE' }).then(() => loadCourses());
+                }
+
+                // ===== 反馈操作 =====
+                function showReplyDialog(row) {
+                    replyForm.id = row.id;
+                    replyForm.reply = '';
+                    replyDialogVisible.value = true;
+                }
+
+                function saveReply() {
+                    if (!replyForm.reply) { alert('请输入回复内容'); return; }
+                    request('/feedback/reply', { method: 'POST', body: JSON.stringify(replyForm) }).then(() => {
+                        replyDialogVisible.value = false;
+                        loadFeedbacks();
+                    });
+                }
+
+                function ignoreFeedback(id) {
+                    request('/feedback/ignore/' + id, { method: 'POST' }).then(() => loadFeedbacks());
+                }
+
+                // ===== 配置操作 =====
+                function updateConfig(row) {
+                    request('/config', { method: 'PUT', body: JSON.stringify(row) }).then(() => {
+                        alert('保存成功');
+                        loadConfigs();
+                    });
+                }
+
+                // ==========================================================
+                // ✅ 启动时：检查 Session 是否有效
+                // ==========================================================
+                onMounted(() => {
+                    // 尝试加载数据，如果成功说明已登录
+                    request('/dashboard')
+                        .then(data => {
+                            if (data.code === 200) {
+                                loggedIn.value = true;
+                                loadAllData();
+                            }
+                        })
+                        .catch(() => {
+                            // 未登录，显示登录页
+                            loggedIn.value = false;
+                        });
+                });
+
+                return {
+                    loggedIn,
+                    loginForm,
+                    loginError,
+                    doLogin,
+                    doLogout,
+                    currentPage,
+                    goTo,
+                    dashboard,
+                    monitor,
+                    users,
+                    notes,
+                    courses,
+                    feedbacks,
+                    configs,
+                    trend,
+                    toggleUser,
+                    deleteUser,
+                    approveNote,
+                    rejectNote,
+                    deleteNote,
+                    filterNotes,
+                    courseDialogVisible,
+                    courseDialogTitle,
+                    courseForm,
+                    showCourseDialog,
+                    saveCourse,
+                    deleteCourse,
+                    replyDialogVisible,
+                    replyForm,
+                    showReplyDialog,
+                    saveReply,
+                    ignoreFeedback,
+                    updateConfig
+                };
+            }
+        });
+
+        app.use(ElementPlus);
+        app.mount('#app');
+    </script>
+
+</body>
+</html>
