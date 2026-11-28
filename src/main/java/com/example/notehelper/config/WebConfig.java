@@ -5,6 +5,7 @@ import com.example.notehelper.interceptor.AuthInterceptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
+import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 @Configuration
@@ -15,6 +16,13 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Autowired
     private AdminInterceptor adminInterceptor;
+
+    // ✅ 新增：静态资源映射 (让浏览器能访问 uploads 文件夹里的图片)
+    @Override
+    public void addResourceHandlers(ResourceHandlerRegistry registry) {
+        registry.addResourceHandler("/uploads/**")
+                .addResourceLocations("file:" + System.getProperty("user.dir") + "/uploads/");
+    }
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
@@ -64,7 +72,10 @@ public class WebConfig implements WebMvcConfigurer {
                         "/favicon.ico",
 
                         // ===== 分享查看（不需要登录）=====
-                        "/share/{code}"
+                        "/share/{code}",
+
+                        // ✅ 关键：放行上传图片的访问路径
+                        "/uploads/**"
                 )
                 .order(1);
 

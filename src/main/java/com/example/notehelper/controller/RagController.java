@@ -189,7 +189,7 @@ public class RagController {
     // ============ 带图片上传接口 ============
     @PostMapping("/ask/upload")
     public Map<String, Object> askWithImage(
-            @RequestParam("image") MultipartFile imageFile,
+            @RequestParam("file") MultipartFile imageFile,
             @RequestParam("question") String question,
             @RequestParam(value = "history", required = false) String history,
             @RequestParam(value = "noteId", required = false) String noteId,

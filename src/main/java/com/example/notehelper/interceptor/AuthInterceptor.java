@@ -129,6 +129,10 @@ public class AuthInterceptor implements HandlerInterceptor {
                 !uri.equals("/share/update-permission")) {
             return true;
         }
+        // ===== 放行上传的静态图片 =====
+        if (uri.startsWith("/uploads/")) {
+            return true;
+        }
 
         return false;
     }
