@@ -33,6 +33,7 @@ public class WebConfig implements WebMvcConfigurer {
                         // ===== 用户端登录注册 =====
                         "/user/login",
                         "/user/register",
+                        "/user/wxlogin", // ✅ 新增：放行微信登录
                         "/hello",
 
                         // ===== 后台登录 =====
