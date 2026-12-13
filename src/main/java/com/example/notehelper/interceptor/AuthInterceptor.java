@@ -91,8 +91,11 @@ public class AuthInterceptor implements HandlerInterceptor {
      * ✅ 判断请求是否应该被排除
      */
     private boolean shouldExclude(String uri) {
-        // ===== 1. 用户端登录注册 =====
-        if (uri.equals("/user/login") || uri.equals("/user/register")) {
+        // ===== 1. 用户端登录注册 (✅ 补齐了 wxlogin 和 captcha) =====
+        if (uri.equals("/user/login") ||
+                uri.equals("/user/register") ||
+                uri.equals("/user/wxlogin") ||
+                uri.equals("/user/captcha")) {
             return true;
         }
 
@@ -108,7 +111,6 @@ public class AuthInterceptor implements HandlerInterceptor {
 
         // ===== 4. ✅ 后台静态资源 =====
         if (uri.startsWith("/admin/") && !uri.startsWith("/admin/api/")) {
-            // 只要不是 /admin/api/ 开头，全部放行
             return true;
         }
 
@@ -129,7 +131,8 @@ public class AuthInterceptor implements HandlerInterceptor {
                 !uri.equals("/share/update-permission")) {
             return true;
         }
-        // ===== 放行上传的静态图片 =====
+
+        // ===== 8. 放行上传的静态图片 =====
         if (uri.startsWith("/uploads/")) {
             return true;
         }

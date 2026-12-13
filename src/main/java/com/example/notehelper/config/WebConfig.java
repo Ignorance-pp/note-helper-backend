@@ -17,7 +17,6 @@ public class WebConfig implements WebMvcConfigurer {
     @Autowired
     private AdminInterceptor adminInterceptor;
 
-    // ✅ 新增：静态资源映射 (让浏览器能访问 uploads 文件夹里的图片)
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
         registry.addResourceHandler("/uploads/**")
@@ -33,14 +32,15 @@ public class WebConfig implements WebMvcConfigurer {
                         // ===== 用户端登录注册 =====
                         "/user/login",
                         "/user/register",
-                        "/user/wxlogin", // ✅ 新增：放行微信登录
+                        "/user/wxlogin",
+                        "/user/captcha", // ✅ 关键修复：在这里放行验证码接口
                         "/hello",
 
                         // ===== 后台登录 =====
                         "/admin/login",
                         "/admin/login/do",
 
-                        // ===== ✅ 后台所有静态资源 =====
+                        // ===== 后台静态资源 =====
                         "/admin/*.html",
                         "/admin/**/*.html",
                         "/admin/*.css",
@@ -66,16 +66,16 @@ public class WebConfig implements WebMvcConfigurer {
                         "/admin/*.ttf",
                         "/admin/**/*.ttf",
 
-                        // ===== ✅ 后台 API（交给 AdminInterceptor 单独管理）=====
+                        // ===== 后台 API（交给 AdminInterceptor 单独管理）=====
                         "/admin/api/**",
 
-                        // ===== ✅ favicon =====
+                        // ===== favicon =====
                         "/favicon.ico",
 
                         // ===== 分享查看（不需要登录）=====
                         "/share/{code}",
 
-                        // ✅ 关键：放行上传图片的访问路径
+                        // ✅ 放行上传图片的访问路径
                         "/uploads/**"
                 )
                 .order(1);
