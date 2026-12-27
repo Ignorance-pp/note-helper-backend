@@ -1,6 +1,7 @@
 package com.example.notehelper.controller;
 
 import com.example.notehelper.common.Result;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -16,7 +17,8 @@ public class FileController {
     private static final String UPLOAD_DIR = System.getProperty("user.dir") + "/uploads/";
 
     @PostMapping("/upload")
-    public Result<String> uploadImage(@RequestParam("file") MultipartFile file) {
+    public Result<String> uploadImage(@RequestParam("file") MultipartFile file,
+                                      HttpServletRequest request) {
         if (file.isEmpty()) {
             return Result.error("上传失败，请选择文件");
         }
@@ -39,7 +41,8 @@ public class FileController {
 
             // 4. 返回可访问的 URL (这里假设你的本地端口是 8080，如有不同请修改)
             // 提示：前端在真机调试时，localhost 需替换为电脑的局域网 IP
-            String fileUrl = "http://localhost:8080/uploads/" + newFileName;
+            String host = request.getHeader("Host"); // 或从配置读
+            String fileUrl = "http://" + host + "/uploads/" + newFileName;
 
             return Result.success(fileUrl);
 

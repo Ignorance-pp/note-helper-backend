@@ -83,6 +83,7 @@
             <artifactId>lombok</artifactId>
             <optional>true</optional>
         </dependency>
+
         <!-- Hutool 工具包，用于生成图形验证码 -->
         <dependency>
             <groupId>cn.hutool</groupId>
@@ -95,6 +96,20 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
+        </dependency>
+
+        <!-- 阿里云百炼 DashScope SDK（用于调用 qwen-image-3.0 生图） -->
+        <dependency>
+            <groupId>com.alibaba</groupId>
+            <artifactId>dashscope-sdk-java</artifactId>
+            <version>2.16.0</version>
+            <!-- ✅ 排除 slf4j-simple，避免与 Spring Boot 自带的 Logback 冲突 -->
+            <exclusions>
+                <exclusion>
+                    <groupId>org.slf4j</groupId>
+                    <artifactId>slf4j-simple</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
     </dependencies>
 

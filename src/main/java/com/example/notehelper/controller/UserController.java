@@ -40,11 +40,14 @@ public class UserController {
     @Value("${wx.secret}")
     private String wxSecret;
 
-    // 用于存放验证码的本地缓存，Key 为 UUID，Value 为验证码文本
     private static final Map<String, String> CAPTCHA_CACHE = new ConcurrentHashMap<>();
-
-    // ✅ 核心修复：必须加上 http://localhost:8080 完整前缀
-    private static final String DEFAULT_AVATAR = "http://localhost:8080/uploads/default-avatar.png";
+    private String getDefaultAvatar(HttpServletRequest httpRequest) {
+        String host = httpRequest.getHeader("Host");
+        if (host == null || host.isEmpty()) {
+            host = "localhost:8080";
+        }
+        return "http://" + host + "/uploads/default-avatar.png";
+    }
 
     // ========== 0. 获取图形验证码 ==========
     @GetMapping("/captcha")
@@ -85,7 +88,7 @@ public class UserController {
 
     // ========== 2. 普通注册 ==========
     @PostMapping("/register")
-    public Result<Map<String, Object>> register(@RequestBody Map<String, String> request) {
+    public Result<Map<String, Object>> register(@RequestBody Map<String, String> request, HttpServletRequest httpRequest) {
         String username = request.get("username");
         String password = request.get("password");
         String captcha = request.get("captcha");
@@ -120,7 +123,7 @@ public class UserController {
         user.setPassword(passwordEncoder.encode(password));
         user.setRole(0);
         user.setStatus(1);
-        user.setAvatar(DEFAULT_AVATAR); // ✅ 分配完整网络路径的默认头像
+        user.setAvatar(getDefaultAvatar(httpRequest));
         user.setCreateTime(LocalDateTime.now());
         userMapper.insert(user);
 
@@ -130,9 +133,9 @@ public class UserController {
         return Result.success("注册成功", data);
     }
 
-    // ========== 3. 微信快捷登录 ==========
+    // ========== 3. 微信快捷登录 (✅ 核心修复持久化问题) ==========
     @PostMapping("/wxlogin")
-    public Result<Map<String, Object>> wxLogin(@RequestBody Map<String, String> request) {
+    public Result<Map<String, Object>> wxLogin(@RequestBody Map<String, String> request, HttpServletRequest httpRequest) {
         String code = request.get("code");
         if (code == null || code.isEmpty()) return Result.paramError("缺少微信授权code");
 
@@ -146,14 +149,25 @@ public class UserController {
             String openid = (String) res.get("openid");
             if (openid == null || openid.isEmpty()) return Result.error("未能获取到openid");
 
-            User user = userMapper.selectOne(new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<User>().eq("username", "wx_" + openid));
+            // ✅ 核心修复：使用 openid 查库，而不是 username
+            User user = userMapper.selectOne(
+                    new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<User>()
+                            .eq("openid", openid)
+            );
+
             if (user == null) {
+                // 如果是新用户，创建账号并保存 openid
                 user = new User();
-                user.setUsername("wx_" + openid);
+                user.setOpenid(openid); // ✅ 必须存！
+
+                // 生成一个友好的初始昵称
+                String shortId = openid.length() > 6 ? openid.substring(openid.length() - 6) : openid;
+                user.setUsername("微信用户_" + shortId.toUpperCase());
+
                 user.setPassword(passwordEncoder.encode("wx_123456"));
                 user.setRole(0);
                 user.setStatus(1);
-                user.setAvatar(DEFAULT_AVATAR); // ✅ 微信新用户默认头像
+                user.setAvatar(getDefaultAvatar(httpRequest));
                 user.setCreateTime(LocalDateTime.now());
                 userMapper.insert(user);
             }
@@ -173,17 +187,30 @@ public class UserController {
 
         String avatar = request.get("avatar");
         String nickname = request.get("nickname");
+        String aiAvatar = request.get("aiAvatar");
 
         User user = userMapper.selectById(userId);
         if (user == null) return Result.error("用户不存在");
 
+        // ✅ 昵称查重（排除自己）
+        if (nickname != null && !nickname.isEmpty() && !nickname.equals(user.getUsername())) {
+            Long count = userMapper.selectCount(
+                    new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<User>()
+                            .eq("username", nickname)
+                            .ne("id", userId)
+            );
+            if (count > 0) {
+                return Result.error("该昵称已被使用，请换一个");
+            }
+        }
+
         if (avatar != null && !avatar.isEmpty()) user.setAvatar(avatar);
         if (nickname != null && !nickname.isEmpty()) user.setUsername(nickname);
+        if (aiAvatar != null && !aiAvatar.isEmpty()) user.setAiAvatar(aiAvatar);
 
         userMapper.updateById(user);
         return Result.success("资料更新成功");
     }
-
     // ========== 5. 修改密码 ==========
     @PostMapping("/updatePassword")
     public Result<String> updatePassword(@RequestBody Map<String, String> request, HttpServletRequest httpRequest) {
