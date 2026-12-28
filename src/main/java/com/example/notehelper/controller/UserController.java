@@ -263,6 +263,7 @@ public class UserController {
         data.put("username", user.getUsername());
         data.put("role", user.getRole());
         data.put("avatar", user.getAvatar());
+        data.put("aiAvatar", user.getAiAvatar());
         return Result.success(data);
     }
 }
